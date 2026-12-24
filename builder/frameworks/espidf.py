@@ -2468,11 +2468,18 @@ if "arduino" in env.subst("$PIOFRAMEWORK"):
         )
     )
 
-# Project files should be compiled only when a special
-# option is enabled when running 'test' command
-if "__test" not in COMMAND_LINE_TARGETS or env.GetProjectOption(
+# A pre-script can register external sources with BuildSources before the
+# project sources are compiled below.
+has_external_sources = bool(env.get("PIOBUILDFILES"))
+build_project_src = "__test" not in COMMAND_LINE_TARGETS or env.GetProjectOption(
     "test_build_project_src"
-):
+)
+if build_project_src or has_external_sources:
+    project_lib_includes = get_project_lib_includes(env)
+    if has_external_sources:
+        env["ESP32_EXTERNAL_SOURCE_LIB_INCLUDES"] = project_lib_includes
+
+if build_project_src:
     project_env = env.Clone()
     if project_target_name != "__idf_main":
         # Manually add dependencies to CPPPATH since CMake doesn't generate
@@ -2480,11 +2487,10 @@ if "__test" not in COMMAND_LINE_TARGETS or env.GetProjectOption(
         # https://docs.espressif.com/projects/esp-idf/en/latest/api-guides/build-system.html#rename-main
         project_env.AppendUnique(CPPPATH=app_includes["plain_includes"])
 
-    # Add include dirs from PlatformIO build system to project CPPPATH so
-    # they're visible to PIOBUILDFILES
+    # The CMake project does not know about PlatformIO's library dependencies.
     project_env.AppendUnique(
         CPPPATH=["$PROJECT_INCLUDE_DIR", "$PROJECT_SRC_DIR", "$PROJECT_DIR"]
-        + get_project_lib_includes(env)
+        + project_lib_includes
     )
 
     project_env.ProcessFlags(env.get("SRC_BUILD_FLAGS"))

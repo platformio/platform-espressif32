@@ -369,6 +369,11 @@ if "nobuild" in COMMAND_LINE_TARGETS:
         target_firm = join("$BUILD_DIR", "${PROGNAME}.bin")
 else:
     target_elf = env.BuildProgram()
+    external_source_lib_includes = env.get("ESP32_EXTERNAL_SOURCE_LIB_INCLUDES")
+    if external_source_lib_includes:
+        # BuildSources uses the default environment. Add the library paths
+        # after the dependency builders have cloned that environment.
+        env.AppendUnique(CPPPATH=external_source_lib_includes)
     if set(["buildfs", "uploadfs", "uploadfsota"]) & set(COMMAND_LINE_TARGETS):
         target_firm = env.DataToBin(
             join("$BUILD_DIR", "${ESP32_FS_IMAGE_NAME}"), "$PROJECT_DATA_DIR"
